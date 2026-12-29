@@ -1,0 +1,51 @@
+{
+  "name": "badminton-coach-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "dev:lan": "turbo run dev:lan --parallel --filter=@mengbi/web --filter=@mengbi/admin --filter=@mengbi/api",
+    "dev:web": "pnpm --filter @mengbi/web dev",
+    "dev:web:lan": "pnpm --filter @mengbi/web dev:lan",
+    "dev:admin": "pnpm --filter @mengbi/admin dev",
+    "dev:admin:lan": "pnpm --filter @mengbi/admin dev:lan",
+    "dev:api": "pnpm --filter @mengbi/api dev",
+    "dev:api:lan": "pnpm --filter @mengbi/api dev:lan",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --check \"**/*.{js,jsx,ts,tsx,json,md,css}\"",
+    "db:format": "pnpm --filter @mengbi/database prisma:format",
+    "db:generate": "pnpm --filter @mengbi/database prisma:generate",
+    "db:migrate": "pnpm --filter @mengbi/database prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @mengbi/database prisma:migrate:deploy",
+    "db:seed": "pnpm --filter @mengbi/database seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "latest",
+    "@tailwindcss/postcss": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "eslint": "latest",
+    "globals": "latest",
+    "postcss": "latest",
+    "pnpm": "10.0.0",
+    "prettier": "latest",
+    "tailwindcss": "latest",
+    "turbo": "latest",
+    "typescript": "latest",
+    "typescript-eslint": "latest"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/engines",
+      "esbuild",
+      "prisma",
+      "sharp"
+    ]
+  }
+}

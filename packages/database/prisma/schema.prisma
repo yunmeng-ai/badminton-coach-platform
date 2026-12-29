@@ -1,0 +1,474 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  student
+  coach
+  admin
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum SportType {
+  badminton
+}
+
+enum CoachLevel {
+  L1
+  L2
+  L3
+  L4
+  L5
+}
+
+enum CoachVerificationStatus {
+  pending
+  approved
+  rejected
+  need_more_info
+}
+
+enum CoachStatus {
+  draft
+  online
+  offline
+  suspended
+}
+
+enum CertificationType {
+  certificate
+  award
+  experience
+  other
+}
+
+enum CertificationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum VenueStatus {
+  active
+  inactive
+}
+
+enum CoachVenueStatus {
+  active
+  inactive
+}
+
+enum CourseType {
+  private_1v1
+}
+
+enum PricingStatus {
+  active
+  inactive
+}
+
+enum MessageType {
+  text
+  image
+  order_card
+}
+
+enum OrderStatus {
+  pending_coach_confirm
+  pending_payment
+  scheduled
+  completed
+  cancelled
+  refunding
+  refunded
+  dispute
+}
+
+enum OrderPaymentStatus {
+  unpaid
+  mock_paid
+  refunded
+  partial_refunded
+}
+
+enum PaymentChannel {
+  mock
+}
+
+enum PaymentRecordStatus {
+  pending
+  success
+  failed
+  refunded
+}
+
+enum RefundStatus {
+  pending
+  approved
+  rejected
+  completed
+}
+
+enum DisputeStatus {
+  pending
+  processing
+  resolved
+  rejected
+}
+
+model User {
+  id              String          @id @default(cuid())
+  phone           String          @unique
+  passwordHash    String?
+  role            UserRole
+  nickname        String?
+  avatarUrl       String?
+  status          UserStatus      @default(active)
+  studentProfile  StudentProfile?
+  coachProfile    CoachProfile?
+  sentMessages    ChatMessage[]   @relation("MessageSender")
+  studentChats    ChatSession[]   @relation("StudentChats")
+  studentOrders   Order[]         @relation("StudentOrders")
+  refunds         Refund[]        @relation("RefundApplicant")
+  reviews         Review[]        @relation("ReviewStudent")
+  adminLogs       AdminLog[]      @relation("AdminActor")
+  handledRefunds  Refund[]        @relation("RefundAdmin")
+  disputes        Dispute[]       @relation("DisputeApplicant")
+  disputeTargets  Dispute[]       @relation("DisputeRespondent")
+  handledDisputes Dispute[]       @relation("DisputeAdmin")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+
+  @@index([role])
+  @@index([status])
+}
+
+model StudentProfile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id])
+  city              String    @default("深圳")
+  preferredLocation String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  @@index([city])
+}
+
+model CoachProfile {
+  id                 String                  @id @default(cuid())
+  userId             String                  @unique
+  user               User                    @relation(fields: [userId], references: [id])
+  realName           String?
+  displayName        String
+  city               String                  @default("深圳")
+  bio                String?
+  teachingYears      Int                     @default(0)
+  sportType          SportType               @default(badminton)
+  skillTags          String[]
+  level              CoachLevel              @default(L1)
+  verificationStatus CoachVerificationStatus @default(pending)
+  verificationRemark String?
+  ratingScore        Int                     @default(0)
+  ratingCount        Int                     @default(0)
+  status             CoachStatus             @default(draft)
+  certifications     CoachCertification[]
+  venues             CoachVenue[]
+  pricing            CoachPricing[]
+  chatSessions       ChatSession[]
+  orders             Order[]
+  reviews            Review[]
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  deletedAt          DateTime?
+
+  @@index([city])
+  @@index([sportType])
+  @@index([level])
+  @@index([verificationStatus])
+  @@index([status])
+}
+
+model CoachCertification {
+  id          String              @id @default(cuid())
+  coachId     String
+  coach       CoachProfile        @relation(fields: [coachId], references: [id])
+  certType    CertificationType
+  title       String
+  description String?
+  fileUrl     String
+  status      CertificationStatus @default(pending)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  deletedAt   DateTime?
+
+  @@index([coachId])
+  @@index([certType])
+  @@index([status])
+}
+
+model Venue {
+  id             String       @id @default(cuid())
+  name           String
+  city           String       @default("深圳")
+  district       String?
+  address        String
+  latitude       Float?
+  longitude      Float?
+  phone          String?
+  openingHours   String?
+  priceReference String?
+  description    String?
+  images         String[]
+  status         VenueStatus  @default(active)
+  coaches        CoachVenue[]
+  orders         Order[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@index([city])
+  @@index([district])
+  @@index([status])
+  @@index([city, district, status])
+}
+
+model CoachVenue {
+  id                  String           @id @default(cuid())
+  coachId             String
+  coach               CoachProfile     @relation(fields: [coachId], references: [id])
+  venueId             String
+  venue               Venue            @relation(fields: [venueId], references: [id])
+  customPrice         Int?
+  includeVenueFee     Boolean          @default(false)
+  venueFeeDescription String?
+  isRecommended       Boolean          @default(false)
+  status              CoachVenueStatus @default(active)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+
+  @@unique([coachId, venueId])
+  @@index([coachId])
+  @@index([venueId])
+  @@index([status])
+}
+
+model CoachPricing {
+  id              String        @id @default(cuid())
+  coachId         String
+  coach           CoachProfile  @relation(fields: [coachId], references: [id])
+  courseType      CourseType    @default(private_1v1)
+  durationMinutes Int
+  price           Int
+  includeVenueFee Boolean       @default(false)
+  description     String?
+  status          PricingStatus @default(active)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@index([coachId])
+  @@index([courseType])
+  @@index([status])
+}
+
+model ChatSession {
+  id            String        @id @default(cuid())
+  studentId     String
+  student       User          @relation("StudentChats", fields: [studentId], references: [id])
+  coachId       String
+  coach         CoachProfile  @relation(fields: [coachId], references: [id])
+  lastMessage   String?
+  lastMessageAt DateTime?
+  messages      ChatMessage[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  @@index([studentId])
+  @@index([coachId])
+  @@index([lastMessageAt])
+}
+
+model ChatMessage {
+  id             String      @id @default(cuid())
+  sessionId      String
+  session        ChatSession @relation(fields: [sessionId], references: [id])
+  senderId       String
+  sender         User        @relation("MessageSender", fields: [senderId], references: [id])
+  messageType    MessageType @default(text)
+  content        String
+  relatedOrderId String?
+  relatedOrder   Order?      @relation(fields: [relatedOrderId], references: [id])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
+
+  @@index([sessionId])
+  @@index([senderId])
+  @@index([relatedOrderId])
+  @@index([createdAt])
+}
+
+model Order {
+  id              String             @id @default(cuid())
+  orderNo         String             @unique
+  studentId       String
+  student         User               @relation("StudentOrders", fields: [studentId], references: [id])
+  coachId         String
+  coach           CoachProfile       @relation(fields: [coachId], references: [id])
+  venueId         String
+  venue           Venue              @relation(fields: [venueId], references: [id])
+  sportType       SportType          @default(badminton)
+  courseDate      DateTime
+  startTime       DateTime
+  endTime         DateTime
+  durationMinutes Int
+  coachFee        Int
+  venueFee        Int                @default(0)
+  includeVenueFee Boolean            @default(false)
+  platformFee     Int                @default(0)
+  totalAmount     Int
+  coachIncome     Int
+  note            String?
+  status          OrderStatus        @default(pending_coach_confirm)
+  paymentStatus   OrderPaymentStatus @default(unpaid)
+  payments        Payment[]
+  refunds         Refund[]
+  disputes        Dispute[]
+  reviews         Review[]
+  chatMessages    ChatMessage[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deletedAt       DateTime?
+
+  @@index([studentId])
+  @@index([coachId])
+  @@index([venueId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+}
+
+model Payment {
+  id             String              @id @default(cuid())
+  orderId        String
+  order          Order               @relation(fields: [orderId], references: [id])
+  paymentNo      String              @unique
+  paymentChannel PaymentChannel      @default(mock)
+  amount         Int
+  status         PaymentRecordStatus @default(pending)
+  paidAt         DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  deletedAt      DateTime?
+
+  @@index([orderId])
+  @@index([status])
+  @@index([paidAt])
+}
+
+model Refund {
+  id              String       @id @default(cuid())
+  orderId         String
+  order           Order        @relation(fields: [orderId], references: [id])
+  applicantId     String
+  applicant       User         @relation("RefundApplicant", fields: [applicantId], references: [id])
+  reason          String
+  description     String?
+  evidenceUrls    String[]
+  requestedAmount Int
+  approvedAmount  Int?
+  status          RefundStatus @default(pending)
+  adminId         String?
+  admin           User?        @relation("RefundAdmin", fields: [adminId], references: [id])
+  adminRemark     String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  @@index([orderId])
+  @@index([applicantId])
+  @@index([adminId])
+  @@index([status])
+}
+
+model Dispute {
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id])
+  applicantId  String
+  applicant    User          @relation("DisputeApplicant", fields: [applicantId], references: [id])
+  respondentId String
+  respondent   User          @relation("DisputeRespondent", fields: [respondentId], references: [id])
+  reason       String
+  description  String?
+  evidenceUrls String[]
+  status       DisputeStatus @default(pending)
+  adminId      String?
+  admin        User?         @relation("DisputeAdmin", fields: [adminId], references: [id])
+  result       String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  @@index([orderId])
+  @@index([applicantId])
+  @@index([respondentId])
+  @@index([adminId])
+  @@index([status])
+}
+
+model Review {
+  id                   String       @id @default(cuid())
+  orderId              String       @unique
+  order                Order        @relation(fields: [orderId], references: [id])
+  studentId            String
+  student              User         @relation("ReviewStudent", fields: [studentId], references: [id])
+  coachId              String
+  coach                CoachProfile @relation(fields: [coachId], references: [id])
+  rating               Int
+  professionalismScore Int?
+  communicationScore   Int?
+  punctualityScore     Int?
+  content              String?
+  images               String[]
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  deletedAt            DateTime?
+
+  @@index([studentId])
+  @@index([coachId])
+  @@index([rating])
+}
+
+model AdminLog {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      User      @relation("AdminActor", fields: [adminId], references: [id])
+  actionType String
+  targetType String
+  targetId   String
+  beforeData Json?
+  afterData  Json?
+  remark     String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  @@index([adminId])
+  @@index([actionType])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}

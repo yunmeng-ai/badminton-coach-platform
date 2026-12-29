@@ -1,0 +1,20 @@
+{
+  "name": "@mengbi/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint/base": "./eslint/base.mjs",
+    "./prettier/base": "./prettier/base.cjs",
+    "./tsconfig/base": "./tsconfig/base.json",
+    "./tsconfig/node": "./tsconfig/node.json",
+    "./tsconfig/react": "./tsconfig/react.json",
+    "./tsconfig/next": "./tsconfig/next.json"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "node -e \"console.log('config package has no TypeScript sources')\"",
+    "build": "node -e \"console.log('config package has no build step')\""
+  }
+}
+

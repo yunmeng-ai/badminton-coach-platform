@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  background:
+    linear-gradient(180deg, rgba(240, 249, 255, 0.85) 0%, rgba(248, 250, 252, 0.95) 260px),
+    #f8fafc;
+  color: #0f172a;
+  font-family: Arial, "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  text-decoration: none;
+}
